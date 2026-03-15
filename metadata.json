@@ -1,0 +1,5 @@
+{
+  "name": "Call Center Performance Management System",
+  "description": "A comprehensive system for managing call center performance, quality reviews, leaves, and gamification with a robust audit log.",
+  "requestFramePermissions": []
+}

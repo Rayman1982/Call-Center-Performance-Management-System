@@ -1,0 +1,139 @@
+{
+  "entities": {
+    "Employee": {
+      "title": "Employee",
+      "description": "Call center employee record",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "number": { "type": "string" },
+        "teamId": { "type": "string" },
+        "roleId": { "type": "string" },
+        "role": { "type": "string" },
+        "team": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "cisco_username": { "type": "string" },
+        "mustChangePassword": { "type": "boolean" },
+        "phone": { "type": "string" },
+        "gender": { "type": "string" },
+        "section": { "type": "string" },
+        "position": { "type": "string" },
+        "extension": { "type": "string" },
+        "mfaEnabled": { "type": "boolean" },
+        "mfaSecret": { "type": "string" },
+        "encryptedData": { "type": "string" }
+      },
+      "required": ["name", "number", "roleId"]
+    },
+    "QualityReview": {
+      "title": "Quality Review",
+      "description": "QA evaluation of a call",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string" },
+        "reviewerId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "score": { "type": "number" },
+        "type": { "type": "string", "enum": ["Random", "Frequent", "Targeted"] },
+        "status": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+        "notes": { "type": "string" },
+        "criteria": {
+          "type": "object",
+          "properties": {
+            "greeting": { "type": "number" },
+            "problemSolving": { "type": "number" },
+            "softSkills": { "type": "number" },
+            "closure": { "type": "number" }
+          }
+        }
+      },
+      "required": ["employeeId", "reviewerId", "score"]
+    },
+    "LeaveRequest": {
+      "title": "Leave Request",
+      "description": "Employee leave or permission request",
+      "type": "object",
+      "properties": {
+        "employeeId": { "type": "string" },
+        "type": { "type": "string" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" },
+        "reason": { "type": "string" },
+        "approvals": {
+          "type": "object",
+          "properties": {
+            "coordinator": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+            "supervisor": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] },
+            "planning": { "type": "string", "enum": ["Pending", "Approved", "Rejected"] }
+          }
+        }
+      },
+      "required": ["employeeId", "type", "startDate", "endDate"]
+    },
+    "AuditLog": {
+      "title": "Audit Log",
+      "description": "System audit trail",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "user": { "type": "string" },
+        "action": { "type": "string", "enum": ["INSERT", "UPDATE", "DELETE"] },
+        "table": { "type": "string" },
+        "recordId": { "type": "string" },
+        "oldValue": { "type": "string" },
+        "newValue": { "type": "string" },
+        "ip": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "action", "table", "timestamp"]
+    },
+    "SystemSettings": {
+      "title": "System Settings",
+      "description": "Governance and module configuration",
+      "type": "object",
+      "properties": {
+        "modules": {
+          "type": "object",
+          "properties": {
+            "dashboard": { "type": "boolean" },
+            "employees": { "type": "boolean" },
+            "performance": { "type": "boolean" },
+            "qa": { "type": "boolean" },
+            "leaves": { "type": "boolean" },
+            "gamification": { "type": "boolean" },
+            "audit": { "type": "boolean" }
+          }
+        },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/employees/{employeeId}": {
+      "schema": "Employee",
+      "description": "Collection of employees"
+    },
+    "/quality_reviews/{reviewId}": {
+      "schema": "QualityReview",
+      "description": "Collection of QA reviews"
+    },
+    "/leave_requests/{leaveId}": {
+      "schema": "LeaveRequest",
+      "description": "Collection of leave requests"
+    },
+    "/audit_log/{logId}": {
+      "schema": "AuditLog",
+      "description": "Collection of audit logs"
+    },
+    "/system/settings": {
+      "schema": "SystemSettings",
+      "description": "Global system settings"
+    }
+  }
+}

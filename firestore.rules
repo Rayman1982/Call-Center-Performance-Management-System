@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: employees
+    // Fields: name, number, teamId, roleId, role, team, email
+    //
+    // Collection: quality_reviews
+    // Fields: employeeId, reviewerId, date, score, type, status, notes, criteria
+    //
+    // Collection: leave_requests
+    // Fields: employeeId, type, startDate, endDate, reason, approvals
+    //
+    // Collection: audit_log
+    // Fields: userId, user, action, table, recordId, oldValue, newValue, timestamp
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (
+          get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.role in ['Admin/Director', 'System Administrator', 'Admin'] ||
+          (request.auth.token.email in ["rahmanyac@gmail.com", "aismail@gmail.com", "alsaber@gmail.com"] && request.auth.token.email_verified == true) ||
+          // Support for anonymous Cisco users who have linked their UID
+          (exists(/databases/$(database)/documents/employees_by_uid/$(request.auth.uid)) &&
+           (get(/databases/$(database)/documents/employees_by_uid/$(request.auth.uid)).data.role in ['Admin/Director', 'System Administrator', 'Admin'] ||
+            get(/databases/$(database)/documents/employees_by_uid/$(request.auth.uid)).data.cisco_username in ['aismail', 'alsaber']))
+        );
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /employees/{employeeId} {
+      // Public info is readable, but sensitive info should be protected
+      // For simplicity in this prototype, we allow read if authenticated
+      allow read: if isAuthenticated(); 
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (isAuthenticated() && (request.auth.uid == employeeId || hasOnlyAllowedFields(['uid'])));
+    }
+
+    match /system/settings {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /employees_by_uid/{uid} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.auth.uid == uid;
+      allow update, delete: if isAdmin();
+    }
+
+    match /quality_reviews/{reviewId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated(); // Reviewers can create
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.reviewerId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    match /leave_requests/{leaveId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated(); // Approvers or owner
+      allow delete: if isAdmin();
+    }
+
+    match /audit_log/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+      allow update, delete: if false; // Audit logs are immutable
+    }
+
+    match /schedules/{scheduleId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || (isAuthenticated() && (
+        get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.role in ['Supervisor', 'Coordinator']
+      ));
+    }
+  }
+}
